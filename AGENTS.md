@@ -374,6 +374,14 @@ includes the C integer division in the limiter's `pdelta`, the
   Previous then pause cleared it; reaching the end cleared it; the same name
   with a different size didn't resume; Forget announced the count and cleared
   storage.
+- **Installable app and Open With** (4 December 2026): in the browser pane,
+  the button stays hidden on load; the manifest and all five icons load. A
+  synthetic `beforeinstallprompt` showed the button, and dismiss, a second
+  press with no prompt, and `appinstalled` gave the right announcements and
+  focus. A stubbed `launchQueue` fed WAVs and an M3U through `addFiles()`
+  (start when idle, append while playing, playlist report). On the live site,
+  the user confirmed that installing from Chrome on macOS and Open With from
+  Finder work.
 - **Not verified:**
   - real screen readers (NVDA, JAWS, VoiceOver, TalkBack);
   - Safari and Firefox, including their AudioWorklet output and multichannel
@@ -382,8 +390,7 @@ includes the C integer division in the limiter's `pdelta`, the
   - real multichannel output devices;
   - listening comparisons against Plezy on Android;
   - offline use in Safari, Firefox, iOS and Android, and on the live site;
-  - installing, and Open With from Finder or Explorer (the browser pane can't
-    install apps).
+  - installing and Open With on Windows, Linux and ChromeOS, and in Edge.
 
 ## Known limitations and areas worth checking
 
