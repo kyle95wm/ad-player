@@ -79,6 +79,14 @@ body {
   margin: 0 auto;
   padding: 0 1rem;
 }
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+.site-header .action { margin: .5rem 0; }
 .site-header h1 {
   margin: 1.5rem 0 1rem;
   font-size: 1.6rem;

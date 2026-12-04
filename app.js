@@ -25,6 +25,7 @@ const els = {
   addFolder: $('btn-add-folder'),
   clear: $('btn-clear'),
   forget: $('btn-forget'),
+  install: $('btn-install'),
   jump: $('btn-jump'),
   jumpDialog: $('jump-dialog'),
   jumpForm: $('jump-form'),
@@ -910,6 +911,71 @@ document.addEventListener('drop', (e) => {
 
 // The folder picker isn't available on iPhone and iPad.
 if (!('webkitdirectory' in els.folderInput)) els.addFolder.hidden = true;
+
+// ---------------------------------------------------------------------------
+// Installing as an app, and opening files from the computer ("Open with")
+// ---------------------------------------------------------------------------
+
+// Chrome and Edge fire beforeinstallprompt only when the page can be installed
+// and isn't already, so the button stays hidden everywhere else (Safari,
+// Firefox, and the installed app itself).
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); // show our own button instead of the browser's mini bar
+  installPrompt = e;
+  els.install.hidden = false;
+});
+
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  hideInstallButton();
+  announce('AD Player is installed. You can open it from your apps, and use Open With on audio files to play them here.');
+});
+
+function hideInstallButton() {
+  if (els.install.hidden) return;
+  // Don't leave focus on a button that's about to disappear.
+  if (document.activeElement === els.install) els.play.focus();
+  els.install.hidden = true;
+}
+
+els.install.addEventListener('click', async () => {
+  if (!installPrompt) {
+    announce('Your browser isn\'t offering to install AD Player right now. Reload the page to try again, or look for Install in the browser\'s address bar or menu.');
+    return;
+  }
+  const prompt = installPrompt;
+  installPrompt = null; // each prompt can only be shown once
+  try {
+    await prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    if (outcome === 'dismissed') announce('Install cancelled.');
+    // Accepted: appinstalled hides the button and announces.
+  } catch (err) {
+    console.warn('[AD Player] Install prompt failed:', err);
+    announce('Could not start installing AD Player.');
+  }
+});
+
+// Running as the installed app: there's nothing to install.
+if (window.matchMedia('(display-mode: standalone)').matches) els.install.hidden = true;
+
+// Files opened with the installed app from Finder, Explorer or the desktop
+// ("Open with", double-click, or dragging onto the app's icon). With
+// launch_handler focus-existing, files opened while the app is already open
+// arrive here too, and are added to the end of the queue.
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async (params) => {
+    if (!params.files || params.files.length === 0) return;
+    try {
+      const files = await Promise.all(params.files.map((handle) => handle.getFile()));
+      await addFiles(files);
+    } catch (err) {
+      console.error(err);
+      announce('Could not open the files from your computer.');
+    }
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Start up

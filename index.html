@@ -7,6 +7,10 @@
   <meta name="color-scheme" content="light dark">
   <title>AD Player</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2l10 6-10 6z' fill='%232f6fdd'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -15,6 +19,9 @@
 
   <header class="site-header">
     <h1>AD Player</h1>
+    <!-- Shown only where the browser offers installation and the app isn't installed yet. -->
+    <button type="button" id="btn-install" class="action action-quiet" hidden
+            data-tip="Install AD Player as an app, so it opens in its own window and can open audio files from your computer">Install app</button>
   </header>
 
   <main>

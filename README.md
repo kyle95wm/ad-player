@@ -38,6 +38,8 @@ Live site: https://kyle95wm.github.io/ad-player/
   before where you stopped (see below).
 - Works offline. After your first visit, the player opens with no connection
   (see below).
+- Installs as an app in Chrome and Edge, and can then open audio files straight
+  from your computer with **Open With** (see below).
 
 ## Night mode (audio processing)
 
@@ -268,6 +270,34 @@ Offline support needs the page to be served over http(s). Service workers
 aren't supported when you open `index.html` from a `file://` address. In
 private browsing, the saved copy may be discarded when the window closes.
 
+## Installing as an app
+
+In Chrome or Edge on a computer, an **Install app** button appears at the top
+of the page. It only shows where the browser can install the player and it
+isn't installed yet, so you won't see it in Safari or Firefox, or once it's
+installed. Chrome's own Install icon in the address bar does the same thing.
+
+The installed app opens in its own window, works offline, and shows up with
+your other apps (Dock, Launchpad, Start menu).
+
+### Opening files from your computer
+
+Once installed, AD Player is listed under **Open With** for MP3, M4A/M4B,
+AAC, WAV, FLAC, Ogg, Opus and WebA files, and for M3U/M3U8 playlists. You can
+also make it the default app for those files in Finder or Windows settings.
+The first time, Chrome asks whether AD Player may open that type of file.
+
+- Files you open go to the end of the queue. If the app is already open,
+  they're added to that window rather than opening a new one.
+- To open a playlist this way, select the playlist **and** its audio files
+  together, then choose Open With. Opened on its own, the playlist can't see
+  the files next to it. Add folder still works as usual.
+- If the browser won't start sound straight away, the player says so and puts
+  focus on Play.
+
+This uses Chrome's File Handling feature, which Safari and Firefox don't
+support.
+
 ## Publishing on GitHub Pages
 
 No build step is needed.
@@ -286,5 +316,7 @@ No build step is needed.
 - `playlist.js`: file sorting and M3U parsing and matching
 - `tooltip.js`: tooltips for buttons
 - `sw.js`: service worker that saves the player's files for offline use
+- `manifest.webmanifest`: app name, icons and the file types it opens
+- `icons/`: app icons, drawn by `tools/make-icons.py` (not part of the deployed player)
 - `dsp-processor.js`: compressor and limiter AudioWorklet (LGPL-2.1-or-later, derived from FFmpeg)
 - `tests/`: DSP verification tools (not part of the deployed player)

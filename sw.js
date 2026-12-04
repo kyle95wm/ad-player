@@ -21,6 +21,12 @@ const FILES = [
   './playlist.js',
   './tooltip.js',
   './dsp-processor.js',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/maskable-192.png',
+  './icons/maskable-512.png',
+  './icons/apple-touch-icon.png',
 ];
 const NETWORK_TIMEOUT_MS = 5000;
 
