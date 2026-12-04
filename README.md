@@ -26,8 +26,8 @@ Live site: https://kyle95wm.github.io/ad-player/
   press starts it. After that, drops start straight away.
 - Play queue with play, move up, move down and remove for each track.
 - M3U and M3U8 playlists, including `#EXTINF` titles (see below).
-- Large, labelled buttons for previous track, back 10 seconds, play/pause,
-  forward 10 seconds and next track.
+- Large, labelled buttons for previous track, back 30 seconds, play/pause,
+  forward 30 seconds and next track.
 - **Jump to time**: type a time such as 1:05:30, 12:30, 90 or 1h 5m and go
   straight there.
 - Hardware media keys, headset buttons and lock-screen controls through the

@@ -37,7 +37,7 @@ Core requirements:
      threshold or makeup linking, sidechain filtering, or any automatic change to
      the settings.
 4. Fully usable with a screen reader and keyboard, with obvious buttons for
-   play/pause, previous/next track and back/forward 10 s.
+   play/pause, previous/next track and back/forward 30 s.
 
 ## Stack and constraints
 

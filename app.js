@@ -39,7 +39,7 @@ const els = {
   queueCount: $('queue-count'),
 };
 
-const SKIP_SECONDS = 10;
+const SKIP_SECONDS = 30;
 const DEFAULT_VOLUME = 100;
 const RESTART_THRESHOLD = 3; // "Previous" restarts the track if past this point
 
