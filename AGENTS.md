@@ -140,7 +140,9 @@ HTMLAudioElement (object URL of picked File)
   chained on `outputBusy` so they can't interleave.
 - Verified 7 December 2026 in the browser pane with stubbed `enumerateDevices`,
   `getUserMedia` and `setSinkId` (unplug, replug, failure, permission refused
-  and allowed, focus, 375 px). Not verified with real devices.
+  and allowed, focus, 375 px). On the live site (7 December 2026), the user
+  confirmed in Chrome on macOS that the device list, with USB IDs hidden, and
+  switching outputs work with real devices.
 
 ## DSP details (`dsp-processor.js`)
 
