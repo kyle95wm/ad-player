@@ -89,6 +89,20 @@
         </div>
       </div>
 
+      <!-- Shown only where the browser can send Web Audio to a chosen device (Chrome and Edge). -->
+      <div class="output" id="output-block" hidden>
+        <label for="output">Audio output</label>
+        <div class="output-row">
+          <select id="output" class="text-input output-select" aria-describedby="output-help"
+                  data-tip="Choose the speakers or headphones AD Player plays through">
+            <option value="">System default</option>
+          </select>
+          <button type="button" id="btn-output-find" class="action action-quiet" hidden aria-describedby="output-help"
+                  data-tip="Ask the browser for the names of your speakers and headphones">List output devices</button>
+        </div>
+        <p id="output-help" class="night-help" hidden>Your browser only lists other speakers and headphones after you allow microphone access. AD Player never uses the microphone.</p>
+      </div>
+
       <div id="dsp-warning" class="warning" hidden></div>
 
       <p id="status" class="status" role="status"></p>

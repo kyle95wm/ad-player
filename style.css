@@ -250,6 +250,15 @@ button {
 }
 .volume-reset { padding: .4rem .85rem; }
 
+.output { max-width: 30rem; margin-top: 1.25rem; }
+.output-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+.output-select { flex: 1 1 14rem; width: auto; min-width: 0; }
+
 .warning {
   margin-top: 1rem;
   padding: .75rem 1rem;

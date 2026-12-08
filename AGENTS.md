@@ -55,9 +55,9 @@ Core requirements:
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | ~132 | Page structure, landmarks, all static controls, including the night mode switch. Hidden `<input type=file>` elements for files and folders (`webkitdirectory`). |
-| `style.css` | ~416 | Colour tokens on `:root` with a dark-mode override, focus styles, responsive layout, the night mode switch, forced-colors and reduced-motion rules, tooltip styles. |
-| `app.js` | ~938 | Player: audio graph, night mode switch, resume positions, queue state, rendering, controls, announcements, Media Session, volume. |
+| `index.html` | ~153 | Page structure, landmarks, all static controls, including the night mode switch. Hidden `<input type=file>` elements for files and folders (`webkitdirectory`). |
+| `style.css` | ~433 | Colour tokens on `:root` with a dark-mode override, focus styles, responsive layout, the night mode switch, forced-colors and reduced-motion rules, tooltip styles. |
+| `app.js` | ~1160 | Player: audio graph, night mode switch, output device, resume positions, queue state, rendering, controls, announcements, Media Session, volume. |
 | `playlist.js` | ~155 | Sorting picked files into audio and playlists, M3U parsing, matching playlist entries to picked files. |
 | `dsp-processor.js` | ~250 | `AudioWorkletProcessor` named `dynamics-processor`, wrapping `FixedDSP`: a port of Plezy's FFmpeg compressor and limiter. LGPL-2.1-or-later (derived from FFmpeg). |
 | `tooltip.js` | ~119 | One shared tooltip element for any element with `data-tip`. |
@@ -109,6 +109,34 @@ HTMLAudioElement (object URL of picked File)
   applied after the limiter so the volume setting doesn't change how hard the
   compressor works. It is saved in `localStorage` under `ad-player-volume`, with
   every access wrapped in try/catch.
+
+## Audio output device (`app.js`, "Audio output device" section)
+
+- `#output` is a `<select>` whose first option, value `''`, is "System default"
+  (with the current default's name in brackets when known). `''` follows the
+  OS when its default changes. The chosen device is applied with
+  `ctx.setSinkId(id)`, because the whole graph ends at `ctx.destination`; the
+  `<audio>` element's own sink doesn't matter.
+- The block (`#output-block`) is `hidden` unless `AudioContext.prototype.setSinkId`
+  exists (Chrome and Edge 110+). Firefox and Safari have no AudioContext
+  `setSinkId`, so they play through the system output and don't see it.
+- **Device names need microphone permission in Chrome.** Without it,
+  `enumerateDevices()` returns one `audiooutput` with an empty ID and label.
+  Then `#btn-output-find` ("List output devices") and its help line
+  `#output-help` show. The button calls `getUserMedia({audio:true})`, stops the
+  tracks at once, re-lists, moves focus to the select and announces the count
+  (or the refusal). Chrome remembers the grant per origin.
+- Chrome's `default` and `communications` aliases are left out of the list.
+- Saved in `localStorage` under `ad-player-output` as `{id, label}`; missing
+  means the system default. Matched by ID, then by label.
+- `devicechange` re-lists: if the saved device is gone, it switches to the
+  default and announces it; when it comes back, it switches back and
+  announces. Picking a device announces nothing (the select speaks its value);
+  a failed `setSinkId` puts the select back and announces. All switches are
+  chained on `outputBusy` so they can't interleave.
+- Verified 7 December 2026 in the browser pane with stubbed `enumerateDevices`,
+  `getUserMedia` and `setSinkId` (unplug, replug, failure, permission refused
+  and allowed, focus, 375 px). Not verified with real devices.
 
 ## DSP details (`dsp-processor.js`)
 

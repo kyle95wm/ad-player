@@ -34,6 +34,11 @@ Live site: https://kyle95wm.github.io/ad-player/
   Media Session API.
 - A **Night mode** switch, on by default. Your choice is remembered.
 - Volume setting remembered between visits.
+- **Audio output** picker (Chrome and Edge): play through a chosen speaker or
+  headphones instead of the system default. To list devices other than the
+  default, the browser needs microphone access once; the player never uses
+  the microphone. If the chosen device is unplugged, audio moves to the system
+  default and comes back when it's reconnected.
 - Picks up where you left off. Open a file again and it resumes a few seconds
   before where you stopped (see below).
 - Works offline. After your first visit, the player opens with no connection

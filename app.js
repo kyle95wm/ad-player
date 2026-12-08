@@ -19,6 +19,10 @@ const els = {
   volumeReset: $('btn-volume-reset'),
   nightMode: $('night-mode'),
   nightState: $('night-state'),
+  outputBlock: $('output-block'),
+  output: $('output'),
+  outputFind: $('btn-output-find'),
+  outputHelp: $('output-help'),
   status: $('status'),
   dspWarning: $('dsp-warning'),
   addFiles: $('btn-add-files'),
@@ -873,6 +877,154 @@ els.volumeReset.addEventListener('click', () => {
   announce(`Volume reset to ${DEFAULT_VOLUME} percent.`);
 });
 
+// ---------------------------------------------------------------------------
+// Audio output device
+// ---------------------------------------------------------------------------
+// The whole graph ends at ctx.destination, so the device is chosen with
+// AudioContext.setSinkId (Chrome and Edge 110+). Elsewhere the picker stays
+// hidden and audio follows the system output. '' means the system default,
+// which follows the system when its default changes.
+
+const OUTPUT_KEY = 'ad-player-output';
+let savedOutput = null;   // {id, label} the user picked, or null for the default
+let activeOutputId = '';  // the device the context is actually playing through
+let outputBusy = Promise.resolve();
+
+function readSavedOutput() {
+  try {
+    const v = JSON.parse(localStorage.getItem(OUTPUT_KEY) || 'null');
+    if (v && typeof v.id === 'string' && v.id) return { id: v.id, label: String(v.label || '') };
+  } catch { /* storage unavailable or unreadable */ }
+  return null;
+}
+
+function writeSavedOutput(v) {
+  try {
+    if (v) localStorage.setItem(OUTPUT_KEY, JSON.stringify(v));
+    else localStorage.removeItem(OUTPUT_KEY);
+  } catch { /* storage unavailable */ }
+}
+
+// Real output devices, without Chrome's "default" and "communications" aliases.
+// Without microphone permission Chrome hides names and IDs, so the list is empty.
+async function listOutputs() {
+  const all = await navigator.mediaDevices.enumerateDevices();
+  const outs = all.filter((d) => d.kind === 'audiooutput');
+  const def = outs.find((d) => d.deviceId === 'default');
+  return {
+    devices: outs.filter((d) => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && d.label),
+    defaultLabel: def && def.label ? def.label.replace(/^Default\s*-\s*/i, '') : '',
+  };
+}
+
+function findSaved(devices) {
+  if (!savedOutput) return null;
+  return devices.find((d) => d.deviceId === savedOutput.id)
+    || devices.find((d) => savedOutput.label && d.label === savedOutput.label)
+    || null;
+}
+
+function renderOutputs(devices, defaultLabel) {
+  const select = els.output;
+  select.textContent = '';
+  const def = document.createElement('option');
+  def.value = '';
+  def.textContent = defaultLabel ? `System default (${defaultLabel})` : 'System default';
+  select.append(def);
+  for (const d of devices) {
+    const opt = document.createElement('option');
+    opt.value = d.deviceId;
+    opt.textContent = d.label;
+    select.append(opt);
+  }
+  select.value = devices.some((d) => d.deviceId === activeOutputId) ? activeOutputId : '';
+  const needsPermission = devices.length === 0;
+  els.outputFind.hidden = !needsPermission;
+  els.outputHelp.hidden = !needsPermission;
+}
+
+async function setOutput(id) {
+  if (id === activeOutputId) return;
+  await ctx.setSinkId(id);
+  activeOutputId = id;
+}
+
+// Re-reads the device list and keeps playing through the saved device when it's
+// there, or the system default when it isn't. Announces only what changed on
+// its own (a device unplugged or plugged back in).
+function refreshOutputs({ quiet = false } = {}) {
+  outputBusy = outputBusy.then(async () => {
+    let list;
+    try { list = await listOutputs(); } catch (err) { console.warn('[AD Player] Could not list output devices:', err); return; }
+    const wanted = findSaved(list.devices);
+    const before = activeOutputId;
+    try {
+      await setOutput(wanted ? wanted.deviceId : '');
+    } catch (err) {
+      console.warn('[AD Player] Could not switch output device:', err);
+      try { await setOutput(''); } catch { /* keep whatever is playing */ }
+    }
+    renderOutputs(list.devices, list.defaultLabel);
+    if (quiet || before === activeOutputId) return;
+    if (wanted && activeOutputId === wanted.deviceId) {
+      announce(`${wanted.label} is connected again, so audio now plays through it.`);
+    } else if (savedOutput) {
+      announce(`${savedOutput.label || 'The chosen output'} isn't available, so audio now plays through the system default.`);
+    }
+  });
+  return outputBusy;
+}
+
+function setUpOutput() {
+  if (!ctx || typeof ctx.setSinkId !== 'function' || !navigator.mediaDevices
+      || typeof navigator.mediaDevices.enumerateDevices !== 'function') return;
+  savedOutput = readSavedOutput();
+  els.outputBlock.hidden = false;
+  refreshOutputs({ quiet: true });
+  navigator.mediaDevices.addEventListener('devicechange', () => refreshOutputs());
+}
+
+els.output.addEventListener('change', () => {
+  const id = els.output.value;
+  const label = els.output.selectedOptions[0] ? els.output.selectedOptions[0].textContent : '';
+  outputBusy = outputBusy.then(async () => {
+    try {
+      await setOutput(id);
+      savedOutput = id ? { id, label } : null;
+      writeSavedOutput(savedOutput);
+    } catch (err) {
+      console.warn('[AD Player] Could not switch output device:', err);
+      els.output.value = activeOutputId;
+      announce(`Could not play through ${label}. Audio still plays through the previous output.`);
+    }
+  });
+});
+
+els.outputFind.addEventListener('click', async () => {
+  wakeAudio();
+  let stream = null;
+  try {
+    // Chrome only reveals device names once a page has microphone access. The
+    // stream is stopped straight away; nothing is recorded.
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    console.warn('[AD Player] Microphone access refused:', err);
+    announce('Microphone access wasn\'t allowed, so only the system default output is available. You can allow it from the site settings in the address bar and try again.');
+    return;
+  } finally {
+    if (stream) for (const t of stream.getTracks()) t.stop();
+  }
+  await refreshOutputs({ quiet: true });
+  const count = els.output.options.length - 1;
+  if (count === 0) {
+    announce('No other output devices were found.');
+    return;
+  }
+  // The button has just been hidden; keep focus on the picker.
+  els.output.focus();
+  announce(`Found ${count} output ${count === 1 ? 'device' : 'devices'}. Choose one from the Audio output list.`);
+});
+
 els.addFiles.addEventListener('click', () => { wakeAudio(); els.fileInput.click(); });
 els.addFolder.addEventListener('click', () => { wakeAudio(); els.folderInput.click(); });
 els.jump.addEventListener('click', openJumpDialog);
@@ -992,6 +1144,7 @@ try {
 showNightState();
 
 setUpAudioGraph();
+setUpOutput();
 applyVolume();
 updatePlayButton();
 updateNowPlaying();
