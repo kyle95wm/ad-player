@@ -917,6 +917,15 @@ async function listOutputs() {
   };
 }
 
+// Chrome on macOS appends the USB vendor and product IDs, as in
+// "Studio Display Speakers (05ac:1114)". They mean nothing to a listener, so
+// they're left off what's shown and spoken, unless two devices would otherwise
+// share a name. The full label is still what's saved and matched.
+const USB_ID = /\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i;
+function deviceName(label) {
+  return label.replace(USB_ID, '') || label;
+}
+
 function findSaved(devices) {
   if (!savedOutput) return null;
   return devices.find((d) => d.deviceId === savedOutput.id)
@@ -929,14 +938,16 @@ function renderOutputs(devices, defaultLabel) {
   select.textContent = '';
   const def = document.createElement('option');
   def.value = '';
-  def.textContent = defaultLabel ? `System default (${defaultLabel})` : 'System default';
+  def.textContent = defaultLabel ? `System default (${deviceName(defaultLabel)})` : 'System default';
   select.append(def);
-  for (const d of devices) {
+  const names = devices.map((d) => deviceName(d.label));
+  devices.forEach((d, i) => {
     const opt = document.createElement('option');
     opt.value = d.deviceId;
-    opt.textContent = d.label;
+    opt.dataset.label = d.label;
+    opt.textContent = names.indexOf(names[i]) === names.lastIndexOf(names[i]) ? names[i] : d.label;
     select.append(opt);
-  }
+  });
   select.value = devices.some((d) => d.deviceId === activeOutputId) ? activeOutputId : '';
   const needsPermission = devices.length === 0;
   els.outputFind.hidden = !needsPermission;
@@ -967,9 +978,9 @@ function refreshOutputs({ quiet = false } = {}) {
     renderOutputs(list.devices, list.defaultLabel);
     if (quiet || before === activeOutputId) return;
     if (wanted && activeOutputId === wanted.deviceId) {
-      announce(`${wanted.label} is connected again, so audio now plays through it.`);
+      announce(`${deviceName(wanted.label)} is connected again, so audio now plays through it.`);
     } else if (savedOutput) {
-      announce(`${savedOutput.label || 'The chosen output'} isn't available, so audio now plays through the system default.`);
+      announce(`${savedOutput.label ? deviceName(savedOutput.label) : 'The chosen output'} isn't available, so audio now plays through the system default.`);
     }
   });
   return outputBusy;
@@ -986,7 +997,8 @@ function setUpOutput() {
 
 els.output.addEventListener('change', () => {
   const id = els.output.value;
-  const label = els.output.selectedOptions[0] ? els.output.selectedOptions[0].textContent : '';
+  const opt = els.output.selectedOptions[0];
+  const label = opt ? (opt.dataset.label || opt.textContent) : '';
   outputBusy = outputBusy.then(async () => {
     try {
       await setOutput(id);
@@ -995,7 +1007,7 @@ els.output.addEventListener('change', () => {
     } catch (err) {
       console.warn('[AD Player] Could not switch output device:', err);
       els.output.value = activeOutputId;
-      announce(`Could not play through ${label}. Audio still plays through the previous output.`);
+      announce(`Could not play through ${deviceName(label)}. Audio still plays through the previous output.`);
     }
   });
 });

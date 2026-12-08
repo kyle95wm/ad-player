@@ -127,6 +127,10 @@ HTMLAudioElement (object URL of picked File)
   tracks at once, re-lists, moves focus to the select and announces the count
   (or the refusal). Chrome remembers the grant per origin.
 - Chrome's `default` and `communications` aliases are left out of the list.
+- `deviceName()` drops the USB vendor:product suffix Chrome on macOS adds
+  ("Studio Display Speakers (05ac:1114)") from shown and spoken names, unless
+  two devices would then share a name. `(Built-in)` is kept. The raw label is
+  kept in `option.dataset.label` and is what's saved and matched.
 - Saved in `localStorage` under `ad-player-output` as `{id, label}`; missing
   means the system default. Matched by ID, then by label.
 - `devicechange` re-lists: if the saved device is gone, it switches to the
